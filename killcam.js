@@ -16,7 +16,7 @@ const el=document.createElement('div');el.id='kc';el.innerHTML='<b>KILLCAM</b><s
 // gravação: pose de cada participante + câmera do jogador
 function snap(){
  const nodes=[];
- for(const a of mode==='br'&&active().filter(x=>x.hp>0).length>3?[]:active()){for(const root of [a.group,a.blob])root.traverse(o=>nodes.push([o,o.position.clone(),o.quaternion.clone(),o.visible]));}
+ for(const a of mode==='br'&&active().filter(x=>x.hp>0).length>3?[]:active()){for(const root of [a.group,a.blob])root.traverse(o=>nodes.push([o,o.position.clone(),o.rotation.clone(),o.visible]));}
  buf.push({t:clock,nodes,pos:camera.position.clone(),quat:camera.quaternion.clone(),fov:camera.fov});
  while(buf.length&&clock-buf[0].t>KEEP)buf.shift();
  while(shots.length&&clock-shots[0].t>KEEP)shots.shift();}
@@ -35,8 +35,8 @@ const timeAt=s=>s<2.5?kc.end-3+s:kc.end-0.5+(s-2.5)*0.2;
 
 function replay(cam,t){ // posa a cena, desenha e devolve tudo como estava
  let f=kc.frames[0];for(const x of kc.frames){if(x.t>t)break;f=x;}
- const undo=f.nodes.map(([o])=>[o,o.position.clone(),o.quaternion.clone(),o.visible]);
- const put=list=>{for(const [o,p,q,v] of list){o.position.copy(p);o.quaternion.copy(q);o.visible=v;}};
+ const undo=f.nodes.map(([o])=>[o,o.position.clone(),o.rotation.clone(),o.visible]);
+ const put=list=>{for(const [o,p,q,v] of list){o.position.copy(p);o.rotation.copy(q);o.visible=v;}};
  put(f.nodes);
  cam.position.copy(f.pos);cam.quaternion.copy(f.quat);cam.fov=f.fov;cam.updateProjectionMatrix();
  const lines=kc.shots.filter(s=>t>=s.t&&t-s.t<0.09).map(s=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([s.from,s.to]),new THREE.LineBasicMaterial({color:0xffe27a}));scene.add(l);return l;});
@@ -47,7 +47,7 @@ function replay(cam,t){ // posa a cena, desenha e devolve tudo como estava
 const oDraw=draw;
 draw=()=>{
  const now=performance.now(),dt=Math.min((now-lastReal)/1000,.1);lastReal=now;
- if(state==='play'){clock+=dt;if(now-lastSnap>30){lastSnap=now;snap();}}
+ if(state==='play'&&mode!=='br'){clock+=dt;if(now-lastSnap>30){lastSnap=now;snap();}}
  if(kc&&(state==='menu'||(now-kc.start)/1000>=SECONDS||(state==='play'&&player.hp<=0)))stop();
  if(!kc)return oDraw();
  const t=timeAt((now-kc.start)/1000);
