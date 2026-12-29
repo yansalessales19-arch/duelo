@@ -29,11 +29,14 @@ const turn=(dx,dy)=>{const s=.006*(ads?.55:1);yaw-=dx*s;pitch=Math.max(-1,Math.m
 // cada dedo é capturado pelo próprio controle, então todos funcionam juntos
 function control(node,down,move,up){let id=null,x,y;
   node.style.touchAction='none';
-  node.onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(id!==null)return;id=e.pointerId;x=e.clientX;y=e.clientY;
+  node.onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(id!==null)up&&up();id=e.pointerId;x=e.clientX;y=e.clientY;
     try{node.setPointerCapture(id);}catch(_){}down&&down(e);};
   node.onpointermove=e=>{if(e.pointerId!==id)return;e.stopPropagation();move&&move(e,e.clientX-x,e.clientY-y);x=e.clientX;y=e.clientY;};
-  node.onpointerup=node.onpointercancel=node.onlostpointercapture=e=>{if(e.pointerId!==id)return;e.stopPropagation();id=null;up&&up();};}
-control(make('position:absolute;right:0;top:0;width:55%;height:100%','',hud),null,(e,dx,dy)=>turn(dx,dy));
+  node.onpointerup=node.onpointercancel=node.onlostpointercapture=e=>{if(e.pointerId!==id)return;e.stopPropagation();id=null;up&&up();};
+  resets.push(()=>{if(id!==null){id=null;up&&up();}});}
+const resets=[],release=()=>resets.forEach(f=>f());
+addEventListener('blur',release);document.addEventListener('visibilitychange',()=>document.hidden&&release());
+control(make('position:absolute;inset:0','',hud),null,(e,dx,dy)=>turn(dx,dy));
 const round='position:absolute;box-sizing:border-box;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff9;background:radial-gradient(circle at 35% 30%,#4a5575cc,#0b1020aa);box-shadow:0 3px 10px #0008;';
 const button=(icon,r,b,s)=>make(`${round}right:${r}vh;bottom:${b}vh;width:${s}vh;height:${s}vh`,svg(I[icon]),hud);
 // analógico
@@ -52,11 +55,48 @@ for(const k in B){const [,r,b,s]=B[k],n=nodes[k]=button(k,r,b,s);if(k==='run'){n
   control(n,()=>{n.style.transform='scale(.9)';act[k]();},null,()=>{n.style.transform='';if(k==='revive')keys.KeyF=false;});}
 const pause=make('position:absolute;left:47%;top:60px;padding:6px 14px;border-radius:8px;background:#000a','❚❚',hud);
 control(pause,()=>{state='pause';firing=ads=false;keys.ShiftLeft=false;stop();menu('Pausado','Continuar');});
-const apply_=()=>{for(const k in B)nodes[k].style.display=cfg[k]?'flex':'none';if(!cfg.run)keys.ShiftLeft=false;};apply_();
+const apply_=()=>{layout();if(!cfg.run)keys.ShiftLeft=false;save();};
+// ===== editor de HUD (HUD 1 e HUD 2) =====
+const items={stick:['Analógico',base],fire:['Tiro',fire],aim_:['Mira',$('aim')],life:['Vida',$('life')],ammo:['Munição',$('ammo')]};
+for(const k in B)items[k]=[B[k][0],nodes[k]];
+let H;try{H=JSON.parse(localStorage.getItem('duelo-hud'));}catch(e){}
+if(!H||!H.p)H={cur:0,p:[0,1].map(()=>({on:{...cfg},el:{}}))};
+let editing=false,sel='fire';cfg=H.p[H.cur].on;
+const save=()=>{try{localStorage.setItem('duelo-hud',JSON.stringify(H));}catch(e){}};
+const get=k=>H.p[H.cur].el[k]||(H.p[H.cur].el[k]={x:0,y:0,s:1,o:1});
+function layout(){for(const k in items){const n=items[k][1],c=get(k),off=cfg[k]===false;if(!n)continue;
+  n.style.translate=`${c.x*innerWidth}px ${c.y*innerHeight}px`;n.style.scale=c.s;
+  n.style.opacity=off?(editing?.25:''):(c.o<1?c.o:'');n.style.visibility=off&&!editing?'hidden':'';
+  if(k in B)n.style.display=off&&!editing?'none':'flex';}}
+addEventListener('resize',()=>{layout();if(editing)draw();});
+const ed=make('display:none;position:fixed;inset:0;z-index:11;touch-action:none;user-select:none;-webkit-user-select:none;font:14px sans-serif;color:#fff');
+function draw(){ed.innerHTML='';layout();
+  for(const k in items){const n=items[k][1];if(!n)continue;const q=n.getBoundingClientRect(),w=Math.max(q.width,44),h=Math.max(q.height,30);
+    const b=make(`position:absolute;left:${q.left+q.width/2-w/2}px;top:${q.top+q.height/2-h/2}px;width:${w}px;height:${h}px;border:2px ${k===sel?'solid #ffd400':'dashed #fff7'};font-size:10px;text-shadow:0 0 3px #000`,items[k][0],ed);
+    let px,py;b.onpointerdown=e=>{e.preventDefault();sel=k;px=e.clientX;py=e.clientY;b.setPointerCapture(e.pointerId);b.style.border='2px solid #ffd400';};
+    b.onpointermove=e=>{if(!b.hasPointerCapture(e.pointerId))return;const c=get(k),dx=e.clientX-px,dy=e.clientY-py;px=e.clientX;py=e.clientY;
+      const z=n.getBoundingClientRect(),mx=Math.max(-z.left,Math.min(innerWidth-z.right,dx)),my=Math.max(-z.top,Math.min(innerHeight-z.bottom,dy));
+      c.x+=mx/innerWidth;c.y+=my/innerHeight;b.style.left=parseFloat(b.style.left)+mx+'px';b.style.top=parseFloat(b.style.top)+my+'px';layout();};
+    b.onpointerup=b.onpointercancel=()=>{save();draw();};}
+  const bar=make('position:absolute;left:50%;top:4px;transform:translateX(-50%);width:min(320px,70vw);background:#000d;border-radius:10px;padding:6px;text-align:center','',ed);
+  const bt=(t,f,on)=>{const d=make(`display:inline-block;margin:2px;padding:7px 10px;border-radius:6px;background:${on?'#e0a000':'#333'}`,t,bar);d.onclick=f;};
+  for(const i of [0,1])bt('HUD '+(i+1),()=>{H.cur=i;cfg=H.p[i].on;save();draw();},H.cur===i);
+  bt('Restaurar',()=>{H.p[H.cur]={on:Object.fromEntries(Object.keys(B).map(k=>[k,!!B[k][4]])),el:{}};cfg=H.p[H.cur].on;save();draw();});
+  bt(cfg[sel]===false?'Ligar':'Desligar',()=>{cfg[sel]=cfg[sel]===false;save();draw();});
+  bt('Salvar e sair',()=>{editing=false;save();ed.style.display='none';for(const id of ['aim','life','ammo'])$(id).style.display='';$('menu').style.display=menuWas;layout();});
+  make('margin-top:4px',items[sel][0],bar);
+  for(const [p,t,min,max] of [['o','Transparência',20,100],['s','Tamanho',50,200]]){
+    const l=make('display:flex;gap:6px;align-items:center',`<span style="width:100px">${t}</span><input type="range" min="${min}" max="${max}" value="${get(sel)[p]*100}" style="flex:1">`,bar);
+    l.querySelector('input').oninput=e=>{get(sel)[p]=e.target.value/100;layout();save();};l.querySelector('input').onchange=draw;}}
+let menuWas='';
+function edit(){release();editing=true;menuWas=$('menu').style.display;panel.style.display=$('menu').style.display='none';
+  hud.style.display='block';for(const id of ['aim','life','ammo'])$(id).style.display='block';ed.style.display='block';draw();}
+layout();
 // configuração dos botões
-const open=make('position:fixed;left:10px;top:45%;z-index:9;padding:10px 14px;border-radius:10px;background:#000c;border:2px solid #ffd400','⚙ Configurações v7');
+const open=make('margin:8px auto;max-width:280px;padding:12px;border-radius:10px;background:#000c;border:2px solid #ffd400;cursor:pointer','⚙ Controles e HUD (v9)',$('sec-ajustes')||document.body);
 const panel=make('display:none;position:fixed;inset:0;z-index:10;overflow:auto;background:#0b1020f7;text-align:center;padding:14px');
-open.onclick=()=>{panel.innerHTML='<h3>Configurações (v7)</h3>';
+open.onclick=()=>{panel.innerHTML='<h3>Controles e HUD (v9)</h3>';
+  make('margin:8px auto;max-width:280px;padding:12px;border-radius:10px;background:#e0a000','PERSONALIZAR HUD',panel).onclick=edit;
   for(const k in B){const t=make('display:inline-block;margin:5px;padding:10px 14px;border-radius:10px;border:2px solid','',panel);
     const paint=()=>{t.textContent=`${B[k][0]}: ${cfg[k]?'LIGADO':'desligado'}`;t.style.borderColor=cfg[k]?'#ffd400':'#555';};paint();
     t.onclick=()=>{cfg[k]=!cfg[k];paint();apply_();try{localStorage.setItem('duelo-botoes',JSON.stringify(cfg));}catch(e){}};}
@@ -65,8 +105,7 @@ open.onclick=()=>{panel.innerHTML='<h3>Configurações (v7)</h3>';
     t.onclick=()=>{opt[k]=!opt[k];paint();try{localStorage.setItem('duelo-opcoes',JSON.stringify(opt));}catch(e){}};}
   make('margin:10px auto;width:140px;padding:12px;border-radius:10px;background:#e08a00','PRONTO',panel).onclick=()=>panel.style.display='none';
   panel.style.display='block';};
-setInterval(()=>{hud.style.display=state==='play'?'block':'none';
-  open.style.display=(state==='menu'||state==='pause')&&$('menu').style.display!=='none'?'block':'none';
+setInterval(()=>{if(editing)return;hud.style.display=state==='play'?'block':'none';
   nodes.aim.style.borderColor=ads?'#ffd400':'#fff9';nodes.run.style.borderColor=keys.ShiftLeft?'#ffd400':'#fff9';},100);
 // opções: mirar ao atirar e aimbot fraco (só contra o bot)
 let opt={mira:true,aim:true},was=false,prev=false,last=performance.now();

@@ -2132,7 +2132,7 @@ const drawer = el('div', 'drawer'); drawer.className = 'opts';
 const secs = {};
 for (const k of ['armas', 'personagens', 'inventario', 'ajustes']) { secs[k] = el('div', 'sec-' + k); secs[k].hidden = true; drawer.append(secs[k]); }
 const move2 = (k, id) => secs[k].append($(id).previousElementSibling, $(id));
-move2('armas', 'weapons'); move2('ajustes', 'colors'); move2('ajustes', 'levels'); secs.ajustes.append(gfxBtn);
+move2('armas', 'weapons'); $('colors').previousElementSibling.hidden = $('colors').hidden = true; move2('ajustes', 'levels'); secs.ajustes.append(gfxBtn);
 $('menu').append(drawer);
 function openSec(k) {
   const open = k && secs[k].hidden;

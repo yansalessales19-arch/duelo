@@ -11,8 +11,8 @@ const srv=http.createServer((q,r)=>{
     .replace('</head>','<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0c0e1e"><link rel="icon" type="image/png" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>')
     .replaceAll('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','/three/build/three.min.js')
     .replaceAll('https://cdn.jsdelivr.net/npm/three@0.128.0/','/three/')
-    .replace(/<\/body>(?![\s\S]*<\/body>)/,'<script src="/mp.js"></script><script src="/touch.js"></script><script src="/q.js"></script></body>'));
-  if(u==='/mp.js'||u==='/touch.js'||u==='/q.js') return send('text/javascript',ler(path.join(__dirname,u.slice(1))));
+    .replace(/<\/body>(?![\s\S]*<\/body>)/,'<script src="/mp.js"></script><script src="/touch.js"></script><script src="/controls.js"></script><script src="/q.js"></script></body>'));
+  if(u==='/mp.js'||u==='/touch.js'||u==='/controls.js'||u==='/q.js') return send('text/javascript',ler(path.join(__dirname,u.slice(1))));
   if(u.startsWith('/three/')){const f=path.join(T,u.slice(7));
     if(f.startsWith(T+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile()) return send('text/javascript',ler(f));}
   fail();
