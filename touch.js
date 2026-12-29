@@ -13,10 +13,12 @@ const I={
  nade:'<circle cx="22" cy="30" r="13" fill="#fff"/><path d="M17 11h11v7H17zM28 11l11 4v10"/>',
  dash:'<path d="M20 10l14 14-14 14M32 10l14 14-14 14M2 16h14M2 32h14"/>',
  crouch:'<circle cx="28" cy="13" r="5" fill="#fff"/><path d="M24 20l-9 11 15 2-7 10h-9M24 22l12 5M6 45h36"/>',
+ kit:'<path d="M19 6h10v13h13v10H29v13H19V29H6V19h13z"/>',
+ revive:'<path d="M24 42L7 25c-6-8 5-21 17-10 12-11 23 2 17 10z"/>',
  slide:'<circle cx="12" cy="17" r="5" fill="#fff"/><path d="M15 23l11 11 18 2M26 34l-9 4H6M20 26l13-5M4 45h40"/>'};
 // nome, direita, baixo, tamanho (em % da altura), ligado por padrão
 const B={jump:['Pulo',4,3,18,1],aim:['Mira',31,30,17,1],reload:['Recarregar',24,8,17,1],weapon:['Trocar arma',4,52,17,1],
- ice:['Parede de gelo',44,8,17,1],run:['Correr',0,4,17,1],nade:['Granada',24,52,17,0],dash:['Dash',51,30,17,0],crouch:['Agachar',51,52,17,0],slide:['Deslizar',64,8,17,0]};
+ ice:['Parede de gelo',44,8,17,1],run:['Correr',0,4,17,1],nade:['Granada',24,52,17,0],dash:['Dash',51,30,17,0],crouch:['Agachar',51,52,17,0],slide:['Deslizar',64,8,17,0],kit:['Kit médico',4,70,15,1],revive:['Reviver (segure)',24,70,15,1]};
 let cfg={};try{cfg=JSON.parse(localStorage.getItem('duelo-botoes'))||{};}catch(e){}
 for(const k in B)if(cfg[k]===undefined)cfg[k]=!!B[k][4];
 document.exitPointerLock=()=>{};
@@ -43,18 +45,18 @@ const stop=()=>{knob.style.transform='';Object.assign(keys,{KeyA:false,KeyD:fals
 control(base,stick,stick,stop);
 const fire=button('fire',4,24,25);fire.style.background='radial-gradient(circle at 35% 30%,#ff7a45dd,#a51d12cc)';
 control(fire,()=>firing=true,(e,dx,dy)=>turn(dx,dy),()=>firing=false);
-const act={jump:()=>{key('Space');key('Space','keyup');},aim:()=>ads=!ads,reload:()=>key('KeyR'),weapon:()=>key('KeyQ'),ice:()=>key('KeyE'),
+const act={jump:()=>{key('Space');key('Space','keyup');},aim:()=>ads=!ads,reload:()=>key('KeyT'),kit:()=>key('KeyR'),revive:()=>keys.KeyF=true,weapon:()=>key('KeyQ'),ice:()=>key('KeyE'),
  run:()=>keys.ShiftLeft=!keys.ShiftLeft,nade:()=>key('KeyG'),dash:()=>{lastSpace=performance.now();tryDash();},crouch:()=>key('ControlLeft'),slide:()=>key('KeyC')};
 const nodes={};
 for(const k in B){const [,r,b,s]=B[k],n=nodes[k]=button(k,r,b,s);if(k==='run'){n.style.right='';n.style.left='45vh';}
-  control(n,()=>{n.style.transform='scale(.9)';act[k]();},null,()=>n.style.transform='');}
+  control(n,()=>{n.style.transform='scale(.9)';act[k]();},null,()=>{n.style.transform='';if(k==='revive')keys.KeyF=false;});}
 const pause=make('position:absolute;left:47%;top:60px;padding:6px 14px;border-radius:8px;background:#000a','❚❚',hud);
 control(pause,()=>{state='pause';firing=ads=false;keys.ShiftLeft=false;stop();menu('Pausado','Continuar');});
 const apply_=()=>{for(const k in B)nodes[k].style.display=cfg[k]?'flex':'none';if(!cfg.run)keys.ShiftLeft=false;};apply_();
 // configuração dos botões
-const open=make('position:fixed;left:10px;top:45%;z-index:9;padding:10px 14px;border-radius:10px;background:#000c;border:2px solid #ffd400','⚙ Configurações v5');
+const open=make('position:fixed;left:10px;top:45%;z-index:9;padding:10px 14px;border-radius:10px;background:#000c;border:2px solid #ffd400','⚙ Configurações v7');
 const panel=make('display:none;position:fixed;inset:0;z-index:10;overflow:auto;background:#0b1020f7;text-align:center;padding:14px');
-open.onclick=()=>{panel.innerHTML='<h3>Configurações (v5)</h3>';
+open.onclick=()=>{panel.innerHTML='<h3>Configurações (v7)</h3>';
   for(const k in B){const t=make('display:inline-block;margin:5px;padding:10px 14px;border-radius:10px;border:2px solid','',panel);
     const paint=()=>{t.textContent=`${B[k][0]}: ${cfg[k]?'LIGADO':'desligado'}`;t.style.borderColor=cfg[k]?'#ffd400':'#555';};paint();
     t.onclick=()=>{cfg[k]=!cfg[k];paint();apply_();try{localStorage.setItem('duelo-botoes',JSON.stringify(cfg));}catch(e){}};}
