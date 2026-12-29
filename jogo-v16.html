@@ -155,6 +155,18 @@ button:focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
 #slots div{background:var(--vidro);border-color:var(--borda);border-radius:8px}
 #slots div.on{border-color:var(--ouro);background:linear-gradient(90deg,#5b4200e6,#2a2008e6);box-shadow:0 0 16px #ffc83d66}
 #feed div{border-left:3px solid var(--ouro);border-radius:6px}
+/* barra de vida, kits e granadas no centro de baixo */
+#vitals{left:0;right:0;bottom:14px;width:max-content;margin:0 auto;display:flex;align-items:center;gap:10px}
+#vitals #life{width:min(280px,34vw);flex:none}
+#vitals .item{display:flex;align-items:center;gap:4px;height:40px;padding:0 9px;background:var(--vidro);border:1px solid var(--borda);border-radius:8px;box-shadow:0 4px 12px #0008}
+#vitals svg{width:30px;height:30px}
+#vitals b{font-size:22px;min-width:14px;text-align:center}
+#vitals small{font-size:11px;text-transform:uppercase}
+#vitals .zero{opacity:.45}
+@media(max-width:700px){#vitals #life{width:130px}#vitals small{display:none}}
+/* celular: mais compacto, e a munição sobe para não ficar em cima */
+@media(pointer:coarse){#vitals{bottom:6px;gap:6px}#vitals #life{width:min(130px,16vw)}#vitals .item{height:32px;padding:0 7px}#vitals svg{width:24px;height:24px}#vitals b{font-size:18px}#vitals small{display:none}
+#ammo{left:0;right:0;margin:0 auto;width:max-content;bottom:46px;font-size:17px;padding:3px 10px}}
 </style>
 </head>
 <body>
@@ -162,7 +174,7 @@ button:focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
 <div id="shop"><h2>Loja <span id="coins"></span></h2><div id="tabs"><button data-tab="skins">Caixas de skins</button><button data-tab="guns">Caixas de armas</button><button data-tab="anims">Animações de kill</button></div>
 <div id="guns"></div><div id="stage"></div><p id="info"></p><div id="items"></div><button id="equip">Equipar</button><p id="odds"></p><div id="window"><div id="reel"></div></div><button id="open">Abrir caixa</button> <button id="close">Voltar ao lobby</button></div>
 <div id="score" class="hud"></div>
-<div id="life" class="hud"><i></i></div>
+<div id="vitals" class="hud"><div id="life"><i></i></div><div class="item" id="kitBox" title="Kit médico"><svg viewBox="0 0 32 32"><path fill="none" stroke="#fff" stroke-width="2.5" d="M11 8V5h10v3"/><rect x="3" y="8" width="26" height="20" rx="4" fill="#e5343a" stroke="#fff" stroke-width="2"/><path fill="#fff" d="M13.5 12h5v3.500h3.500v5h-3.500v3.500h-5v-3.500h-3.500v-5h3.500z"/></svg><b></b></div><div class="item" id="nadeBox"><svg viewBox="0 0 32 32"><circle cx="15" cy="20" r="10" stroke="#fff" stroke-width="2"/><path fill="#c9ced6" d="M11 6h9v5h-9z"/><path fill="none" stroke="#fff" stroke-width="2.5" d="M19 7l7 3v9"/></svg><b></b><small></small></div></div>
 <div id="ammo" class="hud"></div>
 <svg id="skull" viewBox="0 0 100 100"><path fill="#f4f0e6" stroke="#b00" stroke-width="3" d="M50 6C24 6 12 24 12 44c0 12 6 20 15 25v17h46V69c9-5 15-13 15-25C88 24 76 6 50 6z"/><g fill="#200"><circle cx="33" cy="48" r="10"/><circle cx="67" cy="48" r="10"/><path d="M50 57l-6 11h12z"/><path d="M38 74h4v12h-4zM48 74h4v12h-4zM58 74h4v12h-4z"/></g><circle cx="52" cy="24" r="7" fill="#200" stroke="#d00" stroke-width="4"/><path stroke="#d00" stroke-width="2" fill="none" d="M46 19l-10-8M59 20l11-6M58 30l8 9"/></svg>
 <div id="aim" class="hud"><i></i><i></i><i></i><i></i></div>
@@ -864,6 +876,7 @@ function hurt(who, target, damage, headshot, lethal, point, nade) {
   }
   const name = nade ? 'Granada' : who.weapon.name;
   if (damage && target.hp > 0) {
+    const vivos = active().filter(a => a.hp > 0).length; // quantos estavam vivos antes do golpe
     const dealt = Math.min(target.hp, lethal ? target.hp : damage * (who === player ? 1 : BOT.damage));
     target.hp -= dealt;
     if (who === player) {
@@ -888,14 +901,19 @@ function hurt(who, target, damage, headshot, lethal, point, nade) {
         if (who === player && target !== player) { stats.kills++; save.coins += headshot ? 30 : 20; gainXP(headshot ? 75 : 50); xm('kills'); }
         if (target === player) stats.deaths++;
       }
-      if (canKnock) knock(target);
+      if (canKnock) { target.downBy = who; target.downWith = name; knock(target); }
       else {
         if (who === player && target !== player && ANIMS[save.anim]) { killFx(save.anim, target.group, scene); target.group.visible = false; fxDeath = true; }
         deathSound();
         eliminate(target);
+        if (who === player) tryKillcam(vivos, target, name);
       }
     }
   }
+}
+// killcam só com 2 ou 3 vivos antes da eliminação, e só para quem matou (e continua vivo)
+function tryKillcam(vivos, victim, weapon) {
+  if (vivos <= 3 && victim.team !== player.team && player.hp > 0) window.killcam?.(label(victim), weapon);
 }
 const standing = team => active().filter(a => a.team === team && a.hp > 0 && !a.down);
 function stopPlayer() { player.slide = slide = dash = jumpAsk = 0; firing = ads = false; }
@@ -914,17 +932,24 @@ function eliminate(a) {
   } else if (a === player) { stopPlayer(); notice('Você foi eliminado! Acompanhando seu aliado'); }
 }
 const near = (a, b, r) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) < r && Math.abs(a.pos.y - b.pos.y) < 1.2;
+const REVIVE = 7; // segundos para reviver: igual para jogador e bots
+let downClock = 0;
 function updateDown(dt) {
+  const now = performance.now(), real = Math.min((now - downClock) / 1000, 0.25); downClock = now; // não atrasa em aparelho lento
   for (const a of active()) {
     if (state !== 'play') return;
     if (!a.down) continue;
     const helper = standing(a.team).find(m => near(m, a, 1.8) && (m !== player || keys.KeyF));
     if (helper) {
-      a.need = helper === player ? 4 : 0.6; // bot levanta o parceiro quase na hora
-      if ((a.rev += dt) >= a.need) { Object.assign(a, { down: false, hp: 40, rev: 0, crouch: false }); beep(900, 0.4, 'triangle'); notice(`${label(a)} foi reanimado`); }
+      a.need = REVIVE;
+      if ((a.rev += real) >= a.need) { Object.assign(a, { down: false, hp: 40, rev: 0, crouch: false }); beep(900, 0.4, 'triangle'); notice(`${label(a)} foi reanimado`); }
     } else {
       a.rev = 0;
-      if ((a.hp -= 3 * dt) <= 0) { deathSound(); eliminate(a); }
+      if ((a.hp -= 3 * dt) <= 0) {
+        const vivos = active().filter(x => x.hp > 0 || x === a).length;
+        deathSound(); eliminate(a);
+        if (a.downBy === player) tryKillcam(vivos, a, a.downWith);
+      }
     }
   }
 }
@@ -1288,7 +1313,7 @@ function resetRound() {
   const duo = mode === '2v2';
   [[player, duo ? -3 : 0, 16], [bot, duo ? -3 : 0, -16], [ally, 3, 16], [bot2, 3, -16]].forEach(([a, x, z]) => {
     a.pos.set(x, 0, z); a.last.copy(a.pos);
-    Object.assign(a, { hp: active().includes(a) ? 100 : 0, cool: 0, reload: 0, vy: 0, floor: 0, foe: null, down: false, rev: 0, crouch: false, kits: 2, healing: 0 });
+    Object.assign(a, { hp: active().includes(a) ? 100 : 0, cool: 0, reload: 0, vy: 0, floor: 0, foe: null, down: false, rev: 0, crouch: false, kits: 2, healing: 0, downBy: null, attacker: null });
   });
   player.ammo = player.weapon.mag;
   yaw = pitch = 0;
@@ -1485,6 +1510,13 @@ function loop() {
   }
   $('score').textContent = `${us()} ${mine} x ${theirs} ${them()}`;
   $('life').firstChild.style.width = Math.max(0, player.hp) + '%';
+  const kits = player.kits ?? 2;
+  $('kitBox').querySelector('b').textContent = kits;
+  $('kitBox').classList.toggle('zero', kits <= 0);
+  $('nadeBox').querySelector('b').textContent = gren[gType];
+  $('nadeBox').querySelector('small').textContent = NADES[gType];
+  $('nadeBox').querySelector('circle').setAttribute('fill', ['#4f7a35', '#8d949e', '#d8c93a'][gType]); // cor da granada escolhida
+  $('nadeBox').classList.toggle('zero', gren[gType] <= 0);
   $('ammo').textContent = player.weapon.cat === 'soco' ? 'Soco ∞' : player.healing > 0 ? 'Usando kit...' : player.reload > 0 ? 'Recarregando...' : `${player.weapon.name} ${player.ammo} / ${player.weapon.mag}`;
   for (const [id, a] of [['bar', bot], ['bar2', ally], ['bar3', bot2]]) {
     const p = a.pos.clone().add(V(0, 2.3, 0)).project(camera);

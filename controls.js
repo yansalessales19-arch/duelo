@@ -1,5 +1,5 @@
 (()=>{
-const VERSAO='v11';
+const VERSAO='v13';
 const touch=matchMedia('(pointer:coarse)').matches;
 const canvas=renderer.domElement;
 

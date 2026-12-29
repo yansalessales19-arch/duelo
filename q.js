@@ -1,5 +1,6 @@
 (()=>{
 const foe1=bot;
+const myWeapon={},kills=[];
 let ws,me=0,host=false,on=false,room,L=[],T=[],rem=false,last=[];
 const send=m=>ws&&ws.readyState===1&&ws.send(JSON.stringify(m));
 const add=(tag,css)=>{const d=document.createElement(tag);d.style.cssText=css;document.body.append(d);return d;};
@@ -31,8 +32,12 @@ function handle(m){
   if(m.t==='qfire'){a.cool=a.reload=a.healing=0;a.ammo=99;oShoot(a,V(...m.o),V(...m.d));}
   if(m.t==='qice'){a.pos.set(...m.p);a.floor=m.p[1];a.group.rotation.y=m.yaw;oIce(a);}
   if(m.t==='qnade'){const n=mesh(scene,ball(.13),mat(0x3f5a2a));n.position.set(...m.p);n.position.remote=true;nades.push({m:n,vel:V(...m.v),type:m.type,t:1.8});}
-  if(m.t==='qhp'){m.a.forEach(([hp,down,rev],s)=>{const x=L[s],was=x.down;Object.assign(x,{hp,down,rev,need:1});if(down){x.crouch=true;x.healing=0;}else if(was)x.crouch=false;
+  if(m.t==='qhp'){const vivos=L.filter(x=>x.hp>0).length;m.a.forEach(([hp,down,rev],s)=>{const x=L[s],was=x.down,hpAntes=x.hp,h0=m.hit&&m.hit.v===s?m.hit:null;
+      if(down&&!was&&h0){x.downBy=L[h0.who];x.downWith=myWeapon[h0.who]||L[h0.who].weapon.name;}
+      if(hpAntes>0&&hp<=0){const killer=h0?L[h0.who]:x.downBy;
+        if(killer===player&&x!==player)kills.push([x,h0?myWeapon[h0.who]||player.weapon.name:x.downWith,room.names[s]||'Bot '+(s+1)]);}Object.assign(x,{hp,down,rev,need:1});if(down){x.crouch=true;x.healing=0;}else if(was)x.crouch=false;
       x.group.visible=hp>0;if(x===player&&(hp<=0||(down&&!was)))stopPlayer();last[s]=hp;});
+    for(const [x,arma,nome] of kills.splice(0))if(vivos<=3&&x.team!==player.team&&player.hp>0)window.killcam?.(nome,arma);
     const h=m.hit;if(h){L[h.v].flash=.1;beep(900,.08);if(L[h.who]===player&&h.v!==h.who)damageNumber(L[h.v].pos.clone().add(V(0,1.6,0)),h.dmg,h.head);
       if(L[h.v]===player){$('hurt').style.opacity=1;setTimeout(()=>$('hurt').style.opacity=0,120);}}}
   if(m.t==='qend'){state='matchEnd';firing=false;document.exitPointerLock&&document.exitPointerLock();
@@ -43,6 +48,7 @@ const slot=a=>L.indexOf(a);
 shoot=(a,o,d)=>{const n=a.ammo;oShoot(a,o,d);if(on&&owns(slot(a))&&a.ammo<n)send({t:'qfire',who:slot(a),o:o.toArray(),d:d.toArray()});};
 hurt=(who,t,dmg,head,lethal,pt,nade)=>{if(!on)return oHurt(who,t,dmg,head,lethal,pt,nade);
   if(nade?rem:!owns(slot(who)))return;
+  myWeapon[slot(who)]=nade?'Granada':who.weapon.name;
   send({t:'qhit',who:slot(who),v:slot(t),dmg:lethal?100:dmg*(who===player?1:BOT.damage),head});};
 explode=(p,type)=>{rem=!!p.remote;oBoom(p,type);rem=false;};
 throwNade=()=>{const n=nades.length;oNade();if(on&&nades.length>n){const x=nades[n];send({t:'qnade',p:x.m.position.toArray(),v:x.vel.toArray(),type:x.type});}};

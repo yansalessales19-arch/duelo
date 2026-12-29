@@ -1,6 +1,6 @@
 (()=>{
 const touch=matchMedia('(pointer:coarse)').matches;
-let lastHp=100,ws,slot=0,net=false,room=null,target=null,rp=0,remoteNade=false;
+let myShot=false,myWeapon='',lastHp=100,ws,slot=0,net=false,room=null,target=null,rp=0,remoteNade=false;
 const send=m=>ws&&ws.readyState===1&&ws.send(JSON.stringify(m));
 const el=(h,css)=>{const d=document.createElement('div');d.innerHTML=h;d.style.cssText=css;document.body.append(d);return d;};
 const open=el('<button>MULTIPLAYER ONLINE</button>','position:fixed;top:90px;left:14px;z-index:9');
@@ -53,12 +53,13 @@ function handle(m){
   if(m.t==='nade'){const n=mesh(scene,ball(.13),mat(0x3f5a2a));n.position.set(...m.p);n.position.remote=true;
     nades.push({m:n,vel:V(...m.v),type:m.type,t:1.8});}
   if(m.t==='heal'){bot.hp=m.hp;return;}
-  if(m.t==='hp'){lastHp=m.hp[slot];player.hp=m.hp[slot];bot.hp=m.hp[1-slot];const meu=m.v!==slot;
+  if(m.t==='hp'){lastHp=m.hp[slot];player.hp=m.hp[slot];bot.hp=m.hp[1-slot];const meu=m.v!==slot;myShot=meu&&!m.self;
     (meu?bot:player).flash=.1;beep(900,.08);
     if(meu){damageNumber(bot.pos.clone().add(V(0,1.6,0)),m.dmg,m.head);stats.dealt+=m.dmg;}
     else{$('hurt').style.opacity=1;setTimeout(()=>$('hurt').style.opacity=0,120);}}
   if(m.t==='wants'&&$('mpMsg'))$('mpMsg').textContent='O adversário quer jogar de novo';
   if(m.t==='end'){const won=m.winner===slot;state='matchEnd';firing=false;
+    if(won&&myShot)window.killcam?.(room.names[1-slot],myWeapon||player.weapon.name);
     if(won&&ANIMS[save.anim]){killFx(save.anim,bot.group,scene);bot.group.visible=false;}else deathSound();
     document.exitPointerLock&&document.exitPointerLock();
     show(`<h1>${won?'VITÓRIA':'DERROTA'}</h1><div id="res"></div><p id="mpMsg"></p><button id="mpAgain">JOGAR NOVAMENTE</button> <button id="mpBack">VOLTAR AO LOBBY</button>`);
@@ -71,6 +72,7 @@ const oShoot=shoot,oHurt=hurt,oBot=updateBot,oReset=resetRound,oIce=placeIce,oNa
 shoot=(who,o,d)=>{const a=who.ammo;oShoot(who,o,d);if(net&&who===player&&who.ammo<a)send({t:'fire',o:o.toArray(),d:d.toArray()});};
 hurt=(who,t,dmg,head,lethal,pt,nade)=>{if(!net)return oHurt(who,t,dmg,head,lethal,pt,nade);
   if(nade?remoteNade:who!==player)return;
+  myWeapon=nade?'Granada':who.weapon.name;
   send({t:'hit',dmg:lethal?100:dmg,head,nade:!!nade,self:t===player});};
 explode=(p,type)=>{remoteNade=!!p.remote;oBoom(p,type);remoteNade=false;};
 throwNade=()=>{const n=nades.length;oNade();if(net&&nades.length>n){const x=nades[n];send({t:'nade',p:x.m.position.toArray(),v:x.vel.toArray(),type:x.type});}};

@@ -18,7 +18,7 @@ function damage(R,v,d){const x=R.a[v];if(x.hp<=0)return;x.hp-=Math.min(x.hp,d);
 setInterval(()=>{for(const R of Object.values(rooms)){if(!R.live||R.pause)continue;let ch=false;
   R.a.forEach((x,i)=>{if(!x.down)return;ch=true;
     const h=R.a.findIndex((y,j)=>j!==i&&team(j)===team(i)&&y.hp>0&&!y.down&&(!R.p[j]||y.f)&&x.pos&&y.pos&&Math.hypot(x.pos[0]-y.pos[0],x.pos[2]-y.pos[2])<1.8&&Math.abs(x.pos[1]-y.pos[1])<1.2);
-    if(h>=0){x.rev+=.1/(R.p[h]?4:.6);if(x.rev>=1)Object.assign(x,{down:false,hp:40,rev:0});}
+    if(h>=0){x.rev+=.1/7; /* mesmo tempo para jogadores e bots */if(x.rev>=1)Object.assign(x,{down:false,hp:40,rev:0});}
     else{x.rev=0;x.hp-=.3;if(x.hp<=0){x.hp=0;x.down=false;}}});
   if(ch){state(R);check(R);}}},100);
 function leave(ws){const R=ws.qroom;if(!R)return;ws.qroom=null;R.p[R.p.indexOf(ws)]=null;

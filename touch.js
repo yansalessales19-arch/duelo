@@ -57,7 +57,7 @@ const pause=make('position:absolute;left:47%;top:60px;padding:6px 14px;border-ra
 control(pause,()=>{state='pause';firing=ads=false;keys.ShiftLeft=false;stop();menu('Pausado','Continuar');});
 const apply_=()=>{layout();if(!cfg.run)keys.ShiftLeft=false;save();};
 // ===== editor de HUD (HUD 1 e HUD 2) =====
-const items={stick:['Analógico',base],fire:['Tiro',fire],aim_:['Mira',$('aim')],life:['Vida',$('life')],ammo:['Munição',$('ammo')]};
+const items={stick:['Analógico',base],fire:['Tiro',fire],aim_:['Mira',$('aim')],vida:['Vida, kit e granada',$('vitals')],ammo:['Munição',$('ammo')]};
 for(const k in B)items[k]=[B[k][0],nodes[k]];
 let H;try{H=JSON.parse(localStorage.getItem('duelo-hud'));}catch(e){}
 if(!H||!H.p)H={cur:0,p:[0,1].map(()=>({on:{...cfg},el:{}}))};
@@ -83,19 +83,19 @@ function draw(){ed.innerHTML='';layout();
   for(const i of [0,1])bt('HUD '+(i+1),()=>{H.cur=i;cfg=H.p[i].on;save();draw();},H.cur===i);
   bt('Restaurar',()=>{H.p[H.cur]={on:Object.fromEntries(Object.keys(B).map(k=>[k,!!B[k][4]])),el:{}};cfg=H.p[H.cur].on;save();draw();});
   bt(cfg[sel]===false?'Ligar':'Desligar',()=>{cfg[sel]=cfg[sel]===false;save();draw();});
-  bt('Salvar e sair',()=>{editing=false;save();ed.style.display='none';for(const id of ['aim','life','ammo'])$(id).style.display='';$('menu').style.display=menuWas;layout();});
+  bt('Salvar e sair',()=>{editing=false;save();ed.style.display='none';for(const id of ['aim','vitals','ammo'])$(id).style.display='';$('menu').style.display=menuWas;layout();});
   make('margin-top:4px',items[sel][0],bar);
   for(const [p,t,min,max] of [['o','Transparência',20,100],['s','Tamanho',50,200]]){
     const l=make('display:flex;gap:6px;align-items:center',`<span style="width:100px">${t}</span><input type="range" min="${min}" max="${max}" value="${get(sel)[p]*100}" style="flex:1">`,bar);
     l.querySelector('input').oninput=e=>{get(sel)[p]=e.target.value/100;layout();save();};l.querySelector('input').onchange=draw;}}
 let menuWas='';
 function edit(){release();editing=true;menuWas=$('menu').style.display;panel.style.display=$('menu').style.display='none';
-  hud.style.display='block';for(const id of ['aim','life','ammo'])$(id).style.display='block';ed.style.display='block';draw();}
+  hud.style.display='block';for(const id of ['aim','vitals','ammo'])$(id).style.display=id==='vitals'?'flex':'block';ed.style.display='block';draw();}
 layout();
 // configuração dos botões
-const open=make('margin:8px auto;max-width:280px;padding:12px;border-radius:10px;background:#000c;border:2px solid #ffd400;cursor:pointer','⚙ Controles e HUD (v11)',$('sec-ajustes')||document.body);
+const open=make('margin:8px auto;max-width:280px;padding:12px;border-radius:10px;background:#000c;border:2px solid #ffd400;cursor:pointer','⚙ Controles e HUD (v13)',$('sec-ajustes')||document.body);
 const panel=make('display:none;position:fixed;inset:0;z-index:10;overflow:auto;background:#0b1020f7;text-align:center;padding:14px');
-open.onclick=()=>{panel.innerHTML='<h3>Controles e HUD (v11)</h3>';
+open.onclick=()=>{panel.innerHTML='<h3>Controles e HUD (v13)</h3>';
   make('margin:8px auto;max-width:280px;padding:12px;border-radius:10px;background:#e0a000','PERSONALIZAR HUD',panel).onclick=edit;
   for(const k in B){const t=make('display:inline-block;margin:5px;padding:10px 14px;border-radius:10px;border:2px solid','',panel);
     const paint=()=>{t.textContent=`${B[k][0]}: ${cfg[k]?'LIGADO':'desligado'}`;t.style.borderColor=cfg[k]?'#ffd400':'#555';};paint();
