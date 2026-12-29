@@ -421,7 +421,9 @@ function fighter(hair) {
 const player = fighter(0x3b2412), bot = fighter(0x111111), ally = fighter(0x2a1a0c), bot2 = fighter(0x111111);
 player.team = ally.team = 0; bot.team = bot2.team = 1;
 let mode = '1v1', fxDeath = false;
-const active = () => mode === '2v2' ? [player, ally, bot, bot2] : [player, bot];
+const cast = [player, bot, ally, bot2];
+let brList = [];
+const active = () => mode === 'br' ? brList : mode === '2v2' ? [player, ally, bot, bot2] : [player, bot];
 const bots = () => active().filter(a => a !== player);
 const enemies = who => active().filter(a => a.team !== who.team && a.hp > 0);
 const nearest = (who, list) => list.slice().sort((a, b) => who.pos.distanceTo(a.pos) - who.pos.distanceTo(b.pos))[0];
@@ -1494,7 +1496,7 @@ function loop() {
     for (const b of bots()) if (state === 'play' && b.hp > 0) updateBot(b, dt);
   }
   updateCamera();
-  for (const a of [player, bot, ally, bot2]) {
+  for (const a of cast) {
     a.flash -= dt;
     animate(a, dt);
     a.blob.visible = a.group.visible; a.blob.position.set(a.pos.x, (a.floor || 0) + 0.03, a.pos.z);

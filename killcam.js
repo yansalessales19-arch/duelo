@@ -16,7 +16,7 @@ const el=document.createElement('div');el.id='kc';el.innerHTML='<b>KILLCAM</b><s
 // gravação: pose de cada participante + câmera do jogador
 function snap(){
  const nodes=[];
- for(const a of active()){for(const root of [a.group,a.blob])root.traverse(o=>nodes.push([o,o.position.clone(),o.quaternion.clone(),o.visible]));}
+ for(const a of mode==='br'&&active().filter(x=>x.hp>0).length>3?[]:active()){for(const root of [a.group,a.blob])root.traverse(o=>nodes.push([o,o.position.clone(),o.quaternion.clone(),o.visible]));}
  buf.push({t:clock,nodes,pos:camera.position.clone(),quat:camera.quaternion.clone(),fov:camera.fov});
  while(buf.length&&clock-buf[0].t>KEEP)buf.shift();
  while(shots.length&&clock-shots[0].t>KEEP)shots.shift();}
