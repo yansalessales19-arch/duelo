@@ -559,7 +559,7 @@ for (const p of [-HALF, HALF]) {
 // ===== PAREDE DE GELO =====
 let walls = [], iceCool = 0;
 function placeIce(who = player) {
-  if (who === player) { if (iceCool > 0 || player.hp <= 0) return; iceCool = 8; }
+  if (who === player) { if (iceCool > 0 || player.hp <= 0) return; iceCool = 2; }
   const ang = who === player ? yaw : who.group.rotation.y;
   const forward = V(-Math.sin(ang), 0, -Math.cos(ang));
   const center = who.pos.clone().addScaledVector(forward, -0.5);
