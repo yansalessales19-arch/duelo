@@ -1,19 +1,20 @@
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),{WebSocketServer}=require('ws');
+const ler=(...a)=>{try{return fs.readFileSync(...a);}catch(e){console.log('FALTA ARQUIVO:',a[0]);return a[1]?'':Buffer.alloc(0);}};
 const PORT=process.env.PORT||3000, T=path.join(__dirname,'node_modules','three'), rooms={},squad=require('./sala2v2');
 const srv=http.createServer((q,r)=>{
   const u=q.url.split('?')[0];
   const send=(type,body)=>{r.writeHead(200,{'Content-Type':type+';charset=utf-8'});r.end(body)};
   const fail=()=>{r.writeHead(404);r.end()};
-  if(u==='/manifest.json') return send('application/manifest+json',fs.readFileSync(path.join(__dirname,'manifest.json')));
-  if(/^\/(icon-(192|512)|maskable-(192|512)|apple-touch-icon)\.png$/.test(u)){r.writeHead(200,{'Content-Type':'image/png'});return r.end(fs.readFileSync(path.join(__dirname,u.slice(1))));}
-  if(u==='/') return send('text/html',fs.readFileSync(path.join(__dirname,'jogo-v16.html'),'utf8')
+  if(u==='/manifest.json') return send('application/manifest+json',ler(path.join(__dirname,'manifest.json')));
+  if(/^\/(icon-(192|512)|maskable-(192|512)|apple-touch-icon)\.png$/.test(u)){r.writeHead(200,{'Content-Type':'image/png'});return r.end(ler(path.join(__dirname,u.slice(1))));}
+  if(u==='/') return send('text/html',ler(path.join(__dirname,'jogo-v16.html'),'utf8')
     .replace('</head>','<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0c0e1e"><link rel="icon" type="image/png" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>')
     .replaceAll('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','/three/build/three.min.js')
     .replaceAll('https://cdn.jsdelivr.net/npm/three@0.128.0/','/three/')
     .replace(/<\/body>(?![\s\S]*<\/body>)/,'<script src="/mp.js"></script><script src="/touch.js"></script><script src="/q.js"></script></body>'));
-  if(u==='/mp.js'||u==='/touch.js'||u==='/q.js') return send('text/javascript',fs.readFileSync(path.join(__dirname,u.slice(1))));
+  if(u==='/mp.js'||u==='/touch.js'||u==='/q.js') return send('text/javascript',ler(path.join(__dirname,u.slice(1))));
   if(u.startsWith('/three/')){const f=path.join(T,u.slice(7));
-    if(f.startsWith(T+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile()) return send('text/javascript',fs.readFileSync(f));}
+    if(f.startsWith(T+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile()) return send('text/javascript',ler(f));}
   fail();
 });
 const out=(ws,m)=>ws&&ws.readyState===1&&ws.send(JSON.stringify(m));
