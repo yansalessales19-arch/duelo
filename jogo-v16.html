@@ -873,6 +873,10 @@ function hurt(who, target, damage, headshot, lethal, point, nade) {
       if (headshot && !nade) { headFx(point, who.weapon.cat); xm('heads'); }
     } else if (target === player) stats.taken += dealt;
     target.flash = 0.1;
+    if (target === player && who !== player) {
+      player.attacker = who; player.hitAt = performance.now();
+      if (mode === '2v2' && ally.ai && ally.pos.distanceTo(who.pos) < 28) { ally.ai.last = who.pos.clone(); ally.ai.memory = 4; }
+    }
     if (target === player) { $('hurt').style.opacity = 1; setTimeout(() => $('hurt').style.opacity = 0, 120); }
     beep(900, 0.08);
     if (who === player) { $('aim').className = 'hud hit'; setTimeout(() => $('aim').className = 'hud', 120); }
@@ -1050,12 +1054,16 @@ function updateBot(bot, dt) {
   const all = enemies(bot), foes = all.some(f => !f.down) ? all.filter(f => !f.down) : all; // prioriza quem está de pé
   const shown = foes.filter(f => canSee(eye(bot), eye(f)));
   // alvo: perto, ferido ou o mesmo do parceiro
-  const worth = f => bot.pos.distanceTo(f.pos) + f.hp * 0.06 - (mates.some(m => m !== player && m.foe === f) ? 4 : 0);
+  // o aliado dá prioridade a quem está atacando ou cercando o jogador
+  const guard = f => bot === ally && player.hp > 0 ? (player.attacker === f && performance.now() - player.hitAt < 4000 ? 12 : f.pos.distanceTo(player.pos) < 9 ? 5 : 0) : 0;
+  const worth = f => bot.pos.distanceTo(f.pos) + f.hp * 0.06 - (mates.some(m => m !== player && m.foe === f) ? 4 : 0) - guard(f);
   const foe = (shown.length ? shown : foes).slice().sort((a, b) => worth(a) - worth(b))[0];
   if (!foe) { move(bot, 0, 0, dt); return; }
   bot.foe = foe;
   const see = shown.length > 0;
-  const to = foe.pos.clone().sub(bot.pos).setY(0), dist = to.length();
+  // sem enxergar, usa só a última posição vista ou ouvida
+  const known = see ? foe.pos : ai.memory > 0 ? ai.last : null;
+  const to = (known || ai.goal).clone().sub(bot.pos).setY(0), dist = known ? to.length() : Infinity;
   to.normalize();
   ai.seen = see ? ai.seen + dt : 0;
   if (see) for (const a of [bot, ...mates]) if (a.ai) { a.ai.last = foe.pos.clone(); a.ai.memory = 6; } // avisa o time
@@ -1077,7 +1085,11 @@ function updateBot(bot, dt) {
     ai.duck = Math.random() < 0.35;
     if (!see && ai.memory <= 0) {
       ai.goal.set(Math.random() * 30 - 15, 0, Math.random() * 30 - 15);
-      if (bot === ally && player.hp > 0) ai.goal.multiplyScalar(0.2).add(player.pos);
+      if (bot === ally && player.hp > 0) { // patrulha à frente do jogador, sem grudar nele
+        const front = player.team ? 1 : -1;
+        ai.goal.set(player.pos.x + Math.random() * 14 - 7, 0, player.pos.z + front * (2 + Math.random() * 8));
+        ai.goal.x = THREE.MathUtils.clamp(ai.goal.x, 2 - HALF, HALF - 2); ai.goal.z = THREE.MathUtils.clamp(ai.goal.z, 2 - HALF, HALF - 2);
+      }
     }
   }
   ai.swap -= dt; ai.ice -= dt; ai.dashCool -= dt; bot.dashT = (bot.dashT || 0) - dt;
@@ -1117,7 +1129,7 @@ function updateBot(bot, dt) {
     if (dir.length() < 1.5) ai.memory = 0;
   } else dir = ai.goal.clone().sub(bot.pos).setY(0);
 
-  const target = rescue ? fallen.pos : see || ai.memory <= 0 ? foe.pos : ai.last;
+  const target = rescue ? fallen.pos : known || ai.goal;
   if (mapId === 'arena' && target.y > 1 && Math.abs(target.x) > 11 && bot.pos.y < 1.5) { // subir a escada
     const side = Math.sign(target.x), z = -bot.pos.z * side;
     const onStairs = Math.abs(bot.pos.x - 15 * side) < 1 && z > 2 && z < 11;
@@ -1132,6 +1144,11 @@ function updateBot(bot, dt) {
   if (reviving) return;
   if (!bot.ammo || (!see && bot.ammo < bot.weapon.mag * 0.5)) reload(bot);
   const aimAt = () => foe.pos.clone().add(V(0, 1 - 0.35 * foe.low, 0)).sub(eye(bot)).normalize();
+  ai.nadeCool -= dt; // granada do aliado: inimigo escondido, longe dele e do jogador
+  if (bot === ally && !see && ai.memory > 0 && ai.memory < 4.5 && ai.nades > 0 && ai.nadeCool <= 0 && dist > 8 && dist < 17 && ai.last.distanceTo(player.pos) > 8) {
+    bot.group.rotation.y = Math.atan2(-to.x, -to.z);
+    if (botNade(bot, ai.last)) { ai.nades--; ai.nadeCool = 12; }
+  }
   if (!see && dist < 15 && ai.ice < 6 && bot.key !== 'soco') { // quebra gelo e caixa no caminho
     const aim = aimAt();
     ray.set(eye(bot), aim);
@@ -1169,6 +1186,16 @@ function throwNade() {
   vel.y += 4;
   nades.push({ m, vel, type: gType, t: 1.8 });
 }
+function botNade(bot, spot) { // arremesso em arco que cai no ponto conhecido
+  const from = eye(bot), t = 1.1;
+  const vel = V((spot.x - from.x) / t, (spot.y - from.y) / t + GRAVITY * t / 2, (spot.z - from.z) / t);
+  const next = from.clone().addScaledVector(vel.clone().normalize(), 2);
+  if (!clear(from, next)) return false; // parede na cara: não joga
+  const m = mesh(scene, ball(0.13), mat(0x3f5a2a));
+  m.position.copy(from); m.position.owner = bot; bot.throwT = 0.35;
+  nades.push({ m, vel, type: 0, t: 1.3 });
+  return true;
+}
 function updateNades(dt) {
   for (const n of [...nades]) {
     n.vel.y -= GRAVITY * dt;
@@ -1201,10 +1228,11 @@ function explode(pos, type) {
   } else {
     burst(pos, 0xff6a00, 40); burst(pos, 0xffd040, 25); burst(pos, 0x555555, 25);
     muzzleLight.position.copy(pos); muzzleLight.intensity = 8;
+    const by = pos.owner; // sem dono = granada do jogador
     for (const a of active()) {
-      if (a === ally || a.hp <= 0) continue; // sem fogo amigo
+      if (a.hp <= 0 || (by ? a.team === by.team : a === ally)) continue; // sem fogo amigo
       const chest = a.pos.clone().add(V(0, 1, 0)), d = pos.distanceTo(chest);
-      if (state === 'play' && d < 7 && clear(pos, chest)) hurt(a === player ? bot : player, a, 100 * (1 - d / 7), false, false, chest, true);
+      if (state === 'play' && d < 7 && clear(pos, chest)) hurt(by || (a === player ? bot : player), a, 100 * (1 - d / 7), false, false, chest, true);
     }
   }
 }
@@ -1269,7 +1297,7 @@ function resetRound() {
     b.group.rotation.y = b.team ? Math.PI : 0;
     b.dashT = 0; b.mags = {}; setWeapon(b, BOT_WEAPON);
     b.ai = { seen: 0, think: 0, goal: V(), strafe: b === bot2 ? -1 : 1, swap: 0, ice: 3, dashCool: 2, dashDir: V(), lastHp: 100, blind: 0,
-      memory: 0, last: V(), path: null, repath: 0, obstacle: null, stuck: 0, detour: 0, side: b === bot2 ? -1 : 1, danger: 0, duck: false,
+      memory: 0, last: V(), nades: 1, nadeCool: 3, path: null, repath: 0, obstacle: null, stuck: 0, detour: 0, side: b === bot2 ? -1 : 1, danger: 0, duck: false,
       delay: BOT.reaction[0] + Math.random() * (BOT.reaction[1] - BOT.reaction[0]) };
   }
 }

@@ -93,9 +93,9 @@ function edit(){release();editing=true;menuWas=$('menu').style.display;panel.sty
   hud.style.display='block';for(const id of ['aim','life','ammo'])$(id).style.display='block';ed.style.display='block';draw();}
 layout();
 // configuração dos botões
-const open=make('margin:8px auto;max-width:280px;padding:12px;border-radius:10px;background:#000c;border:2px solid #ffd400;cursor:pointer','⚙ Controles e HUD (v9)',$('sec-ajustes')||document.body);
+const open=make('margin:8px auto;max-width:280px;padding:12px;border-radius:10px;background:#000c;border:2px solid #ffd400;cursor:pointer','⚙ Controles e HUD (v11)',$('sec-ajustes')||document.body);
 const panel=make('display:none;position:fixed;inset:0;z-index:10;overflow:auto;background:#0b1020f7;text-align:center;padding:14px');
-open.onclick=()=>{panel.innerHTML='<h3>Controles e HUD (v9)</h3>';
+open.onclick=()=>{panel.innerHTML='<h3>Controles e HUD (v11)</h3>';
   make('margin:8px auto;max-width:280px;padding:12px;border-radius:10px;background:#e0a000','PERSONALIZAR HUD',panel).onclick=edit;
   for(const k in B){const t=make('display:inline-block;margin:5px;padding:10px 14px;border-radius:10px;border:2px solid','',panel);
     const paint=()=>{t.textContent=`${B[k][0]}: ${cfg[k]?'LIGADO':'desligado'}`;t.style.borderColor=cfg[k]?'#ffd400':'#555';};paint();

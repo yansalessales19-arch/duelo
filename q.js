@@ -38,7 +38,7 @@ function handle(m){
   if(m.t==='qend'){state='matchEnd';firing=false;document.exitPointerLock&&document.exitPointerLock();
     show(`<h1>${m.winner===(me<2?0:1)?'VITÓRIA':'DERROTA'}</h1><p>Azul ${m.score[0]} x ${m.score[1]} Vermelho</p><button id="qb">VOLTAR À SALA</button>`);click('qb',()=>{stop();lobby();});}
 }
-const oShoot=shoot,oHurt=hurt,oBot=updateBot,oReset=resetRound,oIce=placeIce,oNade=throwNade,oBoom=explode,oDown=updateDown,oLobby=lobbyFrame;
+const oShoot=shoot,oHurt=hurt,oBot=updateBot,oReset=resetRound,oIce=placeIce,oNade=throwNade,oBoom=explode,oDown=updateDown,oLobby=lobbyFrame,oBotNade=botNade;
 const slot=a=>L.indexOf(a);
 shoot=(a,o,d)=>{const n=a.ammo;oShoot(a,o,d);if(on&&owns(slot(a))&&a.ammo<n)send({t:'qfire',who:slot(a),o:o.toArray(),d:d.toArray()});};
 hurt=(who,t,dmg,head,lethal,pt,nade)=>{if(!on)return oHurt(who,t,dmg,head,lethal,pt,nade);
@@ -46,6 +46,7 @@ hurt=(who,t,dmg,head,lethal,pt,nade)=>{if(!on)return oHurt(who,t,dmg,head,lethal
   send({t:'qhit',who:slot(who),v:slot(t),dmg:lethal?100:dmg*(who===player?1:BOT.damage),head});};
 explode=(p,type)=>{rem=!!p.remote;oBoom(p,type);rem=false;};
 throwNade=()=>{const n=nades.length;oNade();if(on&&nades.length>n){const x=nades[n];send({t:'qnade',p:x.m.position.toArray(),v:x.vel.toArray(),type:x.type});}};
+botNade=(a,spot)=>{const ok=oBotNade(a,spot);if(on&&ok){const x=nades[nades.length-1];send({t:'qnade',who:slot(a),p:x.m.position.toArray(),v:x.vel.toArray(),type:x.type});}return ok;};
 placeIce=(a=player)=>{const n=walls.length;oIce(a);if(on&&walls.length>n&&owns(slot(a)))send({t:'qice',who:slot(a),yaw:a===player?yaw:a.group.rotation.y,p:a.pos.toArray()});};
 updateDown=dt=>{if(!on)oDown(dt);};
 updateBot=(a,dt)=>{if(!on||(host&&isBot(slot(a))))return oBot(a,dt);const t=T[slot(a)];if(!t)return;const k=1-Math.exp(-18*dt),g=a.group.rotation;
