@@ -113,10 +113,12 @@ try{Object.assign(opt,JSON.parse(localStorage.getItem('duelo-opcoes')));}catch(e
 const help=now=>{requestAnimationFrame(help);const dt=Math.min((now-last)/1000,.05);last=now;
   const want=opt.mira&&firing&&state==='play';
   if(want&&!was){prev=ads;ads=true;was=true;}else if(!want&&was){ads=state==='play'&&prev;was=false;}
-  if(!opt.aim||state!=='play'||!bot.group.visible||bot.pos.distanceTo(player.pos)>15||!canSee(eye(player),eye(bot)))return;
+  if(window.net1?.()||window.net2?.()||!opt.aim||state!=='play'||!bot.group.visible||bot.pos.distanceTo(player.pos)>15||!canSee(eye(player),eye(bot)))return;
   const d=bot.pos.clone().add(V(0,1.2-.35*bot.low,0)).sub(camera.position).normalize();
   const dy=Math.atan2(Math.sin(Math.atan2(-d.x,-d.z)-yaw),Math.cos(Math.atan2(-d.x,-d.z)-yaw)),dp=Math.asin(d.y)-recoil-pitch;
   if(Math.hypot(dy,dp)>.5)return; // só puxa se o bot já estiver perto da mira
   const k=1-Math.exp(-(firing?5:2.5)*dt);yaw+=dy*k;pitch+=dp*k;};
 requestAnimationFrame(help);
+const slotCss=document.createElement('style');slotCss.textContent='#slots{z-index:5}#slots div{pointer-events:auto;touch-action:none}';document.head.append(slotCss);
+$('slots').addEventListener('pointerdown',e=>{const d=e.target.closest('div[data-k]');if(!d||state!=='play'||player.hp<=0||player.down)return;e.preventDefault();e.stopPropagation();swap(d.dataset.k);});
 })();

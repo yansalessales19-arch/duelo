@@ -2,9 +2,12 @@
 const foe1=bot;
 const myWeapon={},kills=[];
 let ws,me=0,host=false,on=false,room,L=[],T=[],rem=false,last=[];
-const send=m=>ws&&ws.readyState===1&&ws.send(JSON.stringify(m));
+window.net2=()=>on;
+let fila;
+const send=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m));else if(/create|join/.test(m.t))fila=m;};
 const add=(tag,css)=>{const d=document.createElement(tag);d.style.cssText=css;document.body.append(d);return d;};
 const open=add('button','position:fixed;top:140px;left:14px;z-index:9');open.textContent='SALA 2v2';
+open.id='sala2v2';window.abrir2v2=()=>open.onclick();
 const panel=add('div','display:none;position:fixed;inset:0;z-index:11;overflow:auto;background:#0b1020f5;color:#fff;text-align:center;padding:20px');
 const show=h=>{panel.innerHTML=h;panel.style.display='block';};
 const click=(id,f)=>$(id).onclick=()=>{audio=audio||new AudioContext();f();};
@@ -19,9 +22,12 @@ function lobby(){show(`<h2>Sala ${room.code}</h2>`+['AZUL','VERMELHO'].map((n,t)
   click('qout',()=>{send({t:'qleave'});stop();home();});}
 function stop(){if(!on)return;on=false;document.exitPointerLock&&document.exitPointerLock();$('back').onclick();}
 function map(){const foes=[foe1,bot2];let i=0;L=[0,1,2,3].map(s=>s===me?player:(s<2)===(me<2)?ally:foes[i++]);}
-open.onclick=()=>{if(ws&&ws.readyState<2)return room?lobby():home();
+open.onclick=()=>{if(ws&&ws.readyState===1)return room?lobby():home();
+  const semServidor=location.protocol==='file:';
+  home(semServidor?'Neste arquivo a sala não conecta. Abra pelo link do Render.':'Conectando ao servidor...');
+  if(semServidor||(ws&&ws.readyState===0))return;
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
-  ws.onopen=()=>home();ws.onclose=()=>{stop();room=null;home('Conexão perdida');};ws.onmessage=e=>handle(JSON.parse(e.data));};
+  ws.onopen=()=>{if(fila){ws.send(JSON.stringify(fila));fila=null;}else if($('qm'))$('qm').textContent='';};ws.onclose=()=>{stop();room=null;home('Conexão perdida');};ws.onmessage=e=>handle(JSON.parse(e.data));};
 function handle(m){
   if(m.t==='qerr')return home(m.msg);
   if(m.t==='qlobby'){room=m;me=m.me;host=m.host;if(!on)lobby();return;}

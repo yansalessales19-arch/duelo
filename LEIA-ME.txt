@@ -1,0 +1,8 @@
+DUELO V32
+Loja com 3 tipos de box e 4 níveis; arsenal e cofre novos (um para cada jogador na divisão).
+Nome e amigos; lobby dividido; ranqueada em tela dividida.
+Tela dividida: 1v1, 2v2 juntos ou 2v2 contra.
+Tela dividida (só PC): Ajustes > Iniciar divisão. Jogador 2 aperta OPTIONS (controle) ou ALT (teclado; o J1 usa controle).
+Testar no computador (Node 22): npm install, depois npm start, e abrir http://localhost:3000
+Publicar: envie estes arquivos (sem subpasta) para o GitHub e crie um Web Service no Render
+(build: npm install / start: npm start).

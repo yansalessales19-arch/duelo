@@ -1,20 +1,23 @@
 (()=>{
 const touch=matchMedia('(pointer:coarse)').matches;
 let myShot=false,myWeapon='',lastHp=100,ws,slot=0,net=false,room=null,target=null,rp=0,remoteNade=false;
-const send=m=>ws&&ws.readyState===1&&ws.send(JSON.stringify(m));
+window.net1=()=>net;
+let fila;
+const send=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m));else if(/create|join/.test(m.t))fila=m;};
 const el=(h,css)=>{const d=document.createElement('div');d.innerHTML=h;d.style.cssText=css;document.body.append(d);return d;};
 const open=el('<button>MULTIPLAYER ONLINE</button>','position:fixed;top:90px;left:14px;z-index:9');
+open.id='mpOpen';window.abrirMP=()=>open.onclick();
 const panel=el('','display:none;position:fixed;inset:0;z-index:10;overflow:auto;background:#0b1020f5;text-align:center;padding:20px');
 const show=h=>{panel.innerHTML=h;panel.style.display='block';};
 const on=(id,f)=>$(id).onclick=()=>{audio=audio||new AudioContext();f();};
 const hide=()=>panel.style.display='none';
 function home(msg=''){
   show(`<h2>Multiplayer online</h2><p id="mpMsg"></p><input id="mpName" maxlength="14" placeholder="Seu nome"><br><br>
-  <button id="mpNew">CRIAR SALA</button><br><br><input id="mpCode" inputmode="numeric" maxlength="4" placeholder="Código"> <button id="mpJoin">ENTRAR EM SALA</button><br><br><button id="mpBot">JOGAR CONTRA BOT</button>`);
+  <button id="mpNew">CRIAR SALA</button><br><br><input id="mpCode" inputmode="numeric" maxlength="4" placeholder="Código"> <button id="mpJoin">ENTRAR EM SALA</button><br><br><button id="mpBot">JOGAR CONTRA BOT</button><br><br><button id="mpVoltar">VOLTAR</button>`);
   $('mpMsg').textContent=msg;
   on('mpNew',()=>send({t:'create',name:$('mpName').value||'Jogador 1'}));
   on('mpJoin',()=>send({t:'join',code:$('mpCode').value,name:$('mpName').value||'Jogador 2'}));
-  on('mpBot',hide);
+  on('mpBot',hide);on('mpVoltar',hide);
 }
 function lobbyUI(){
   show(`<h2>Sala ${room.code}</h2><button id="mpCopy">Copiar código</button><p id="p1"></p><p id="p2"></p><p>Conectado ao servidor</p>
@@ -30,9 +33,12 @@ function quit(){
   $('back').onclick();
 }
 open.onclick=()=>{
-  if(ws&&ws.readyState<2)return room?lobbyUI():home();
+  if(ws&&ws.readyState===1)return room?lobbyUI():home();
+  const semServidor=location.protocol==='file:';
+  home(semServidor?'Neste arquivo a sala não conecta. Abra pelo link do Render.':'Conectando ao servidor...');
+  if(semServidor||(ws&&ws.readyState===0))return;
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
-  ws.onopen=()=>home();
+  ws.onopen=()=>{if(fila){ws.send(JSON.stringify(fila));fila=null;}else if($('mpMsg'))$('mpMsg').textContent='';};
   ws.onclose=()=>{quit();home('Conexão com o servidor perdida');};
   ws.onmessage=e=>handle(JSON.parse(e.data));
 };

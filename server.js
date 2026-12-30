@@ -11,8 +11,8 @@ const srv=http.createServer((q,r)=>{
     .replace('</head>','<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0c0e1e"><link rel="icon" type="image/png" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>')
     .replaceAll('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','/three/build/three.min.js')
     .replaceAll('https://cdn.jsdelivr.net/npm/three@0.128.0/','/three/')
-    .replace(/<\/body>(?![\s\S]*<\/body>)/,'<script src="/mp.js"></script><script src="/touch.js"></script><script src="/controls.js"></script><script src="/q.js"></script><script src="/killcam.js"></script><script src="/br.js"></script></body>'));
-  if(u==='/mp.js'||u==='/touch.js'||u==='/controls.js'||u==='/q.js'||u==='/killcam.js'||u==='/br.js') return send('text/javascript',ler(path.join(__dirname,u.slice(1))));
+    .replace(/<\/body>(?![\s\S]*<\/body>)/,'<script src="/mp.js"></script><script>passo()</script><script src="/touch.js"></script><script>passo()</script><script src="/controls.js"></script><script>passo()</script><script src="/q.js"></script><script>passo()</script><script src="/killcam.js"></script><script>passo()</script><script src="/br.js"></script><script>passo()</script><script src="/lobby.js"></script><script>passo()</script><script src="/split.js"></script><script>passo()</script><script src="/amigos.js"></script><script>passo()</script><script src="/loja.js"></script></body>'));
+  if(u==='/mp.js'||u==='/touch.js'||u==='/controls.js'||u==='/q.js'||u==='/killcam.js'||u==='/br.js'||u==='/lobby.js'||u==='/split.js'||u==='/amigos.js'||u==='/loja.js') return send('text/javascript',ler(path.join(__dirname,u.slice(1))));
   if(u.startsWith('/three/')){const f=path.join(T,u.slice(7));
     if(f.startsWith(T+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile()) return send('text/javascript',ler(f));}
   fail();
@@ -27,6 +27,10 @@ new WebSocketServer({server:srv,maxPayload:4096}).on('connection',ws=>{
   ws.alive=true;ws.on('pong',()=>ws.alive=true);ws.on('close',()=>{leave(ws);squad(ws,{t:'qleave'});});
   ws.on('message',raw=>{let m;try{m=JSON.parse(raw)}catch{return}
     if(!m)return;
+    if(m.t==='oi'){const n=String(m.name||'').trim().slice(0,14);
+      if([...clients].some(c=>c!==ws&&c.nick===n.toLowerCase()))return out(ws,{t:'nomeOcupado'});ws.nick=n.toLowerCase();return;}
+    if(m.t==='amigos'){const on=new Set([...clients].map(c=>c.nick));
+      return out(ws,{t:'online',on:(Array.isArray(m.nomes)?m.nomes:[]).slice(0,100).map(x=>String(x).toLowerCase()).filter(x=>on.has(x))});}
     if(String(m.t)[0]==='q')return squad(ws,m);
     const name=String(m.name||'Jogador').slice(0,14);
     if(m.t==='create'){leave(ws);let c;do c=String(1000+Math.random()*9000|0);while(rooms[c]);

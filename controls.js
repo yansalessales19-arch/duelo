@@ -1,5 +1,5 @@
 (()=>{
-const VERSAO='v18';
+const VERSAO='v32';
 const touch=matchMedia('(pointer:coarse)').matches;
 const canvas=renderer.domElement;
 
@@ -57,7 +57,7 @@ function autoAim(now){
 
 // ===== TECLADO E MOUSE =====
 let swallow=false;
-function input(code,on,e){
+function input(code,on,e){if(window.split)return;
  if(wait&&wait.dev==='kb'){if(on){e.preventDefault();e.stopImmediatePropagation();swallow=code.startsWith('Mouse');
    if(code==='Escape'){wait=null;draw();}else assign(code);}return;}
  const hit=GAME.filter(a=>P().kb[a[0]]===code);
@@ -81,7 +81,7 @@ for(const t of ['keydown','mousedown','touchstart'])addEventListener(t,resumeAud
 // o navegador não deixa o controle "travar o mouse", então com controle a partida começa sem isso
 const oLock=canvas.requestPointerLock;
 const lock=()=>{const r=oLock.call(canvas);r&&r.catch&&r.catch(()=>{});};
-canvas.requestPointerLock=()=>{if(device!=='pad')return lock();state='play';$('menu').style.display=$('lobby').style.display='none';stale=new Set(downNow());};
+canvas.requestPointerLock=()=>{if(window.split||device!=='pad')return lock();state='play';$('menu').style.display=$('lobby').style.display='none';stale=new Set(downNow());};
 
 // ===== ELEMENTOS =====
 const el=(tag,css,text,parent)=>{const d=document.createElement(tag);d.style.cssText=css;d.textContent=text;parent&&parent.append(d);return d;};
@@ -266,7 +266,7 @@ function play(g,down,now,dt){
  yaw-=ax('lx')*s;pitch=Math.max(-1,Math.min(.8,pitch-ax('ly')*s*.7));
  if(firing&&C.vib&&now>buzz){buzz=now+150;g.vibrationActuator?.playEffect('dual-rumble',{duration:80,weakMagnitude:C.vib/100,strongMagnitude:C.vib/200})?.catch(()=>{});}
  // assistência de mira: só quando o alvo está visível e já perto da mira
- if(!C.assist||!bot.group.visible||bot.pos.distanceTo(player.pos)>20||!canSee(eye(player),eye(bot)))return;
+ if(window.net1?.()||window.net2?.()||!C.assist||!bot.group.visible||bot.pos.distanceTo(player.pos)>20||!canSee(eye(player),eye(bot)))return;
  const d=bot.pos.clone().add(V(0,1.2-.35*bot.low,0)).sub(camera.position).normalize();
  const a=Math.atan2(-d.x,-d.z)-yaw,dy=Math.atan2(Math.sin(a),Math.cos(a)),dp=Math.asin(d.y)-recoil-pitch;
  if(Math.hypot(dy,dp)>.3)return;
@@ -294,6 +294,7 @@ function menus(g,down,now,dt){
 
 let lastState=state;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(window.split||window.juntando)return;
  pauseBtn.style.display=state==='pause'&&!touch?'inline-block':'none';
  autoAim(now);
  if(state!==lastState){ // botões segurados na troca de tela não valem na próxima
